@@ -1,0 +1,19 @@
+[project]
+name = "timer-estudo"
+version = "0.1.0"
+description = "Timer de estudo com saldo de pausa, em janela pequena sempre no topo"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.gui-scripts]
+timer-estudo = "timer_estudo.janela:iniciar"
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 88

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timer de estudo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo e firme, um relógio de sala de estudo, sem enfeite
+   IDEA: quadro de horários suíço — números enormes pendurados numa régua grossa
+   PICTURE: o próprio timer: número gigante do tempo + duas barras (estudo e saldo de pausa)
+   COLOUR and TYPE: branco, preto, vermelho de sinal para pausa, um cinza; Archivo larga 800
+   LAYOUT: margem esquerda rígida, régua grossa no topo, controles numa coluna abaixo */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--cinza:light-dark(#8a8a8a,#777);--linha:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--campo:light-dark(#f4f4f4,#1a1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1000px;margin:0 auto}
+header{border-top:10px solid var(--ink);padding-top:14px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
+.sub{color:var(--cinza);margin:0}
+.oculto{display:none!important}
+/* configuração */
+.grupo{margin-top:32px;border-top:2px solid var(--ink);padding-top:14px}
+.grupo h2{font-size:20px;margin:0 0 4px;font-weight:800}
+.grupo p{margin:0 0 12px;color:var(--cinza);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chip{border:2px solid var(--ink);background:transparent;color:var(--ink);padding:6px 16px;font-weight:700}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.livre{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.livre input{width:84px;font:inherit;font-size:16px;padding:9px 10px;border:2px solid var(--ink);background:var(--campo);color:var(--ink)}
+.livre label{color:var(--cinza)}
+.principal{background:var(--ink);color:var(--bg);border:0;padding:12px 28px;font-weight:800;font-size:18px}
+.principal.pausa{background:var(--red);color:#fff}
+.sec{background:transparent;color:var(--ink);border:2px solid var(--ink);padding:10px 20px;font-weight:700}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.aviso{color:var(--red);font-weight:700;min-height:1.5em;margin-top:10px}
+/* sessão */
+.estado{margin-top:28px;font-weight:800;font-size:20px;display:flex;align-items:center;gap:10px}
+.ponto{width:14px;height:14px;background:var(--ink)}
+.em-pausa .ponto{background:var(--red);animation:pisca 1.2s steps(2) infinite}
+.relogio{font-weight:900;font-stretch:118%;font-size:clamp(72px,19vw,190px);line-height:.95;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:8px 0 0;white-space:nowrap}
+.em-pausa .relogio{color:var(--red)}
+.legenda{color:var(--cinza);margin:4px 0 0}
+.barras{display:grid;gap:22px;margin-top:32px}
+.barra .topo{display:flex;justify-content:space-between;gap:10px;font-weight:700;flex-wrap:wrap}
+.barra .topo span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.trilho{height:18px;background:var(--linha);margin-top:6px}
+.cheio{height:100%;background:var(--ink);width:0;transition:width .4s linear}
+.barra.p .cheio{background:var(--red)}
+.numeros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:32px}
+.numeros div{padding:12px 12px 0 0}
+.numeros b{display:block;font-size:clamp(22px,4vw,30px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.numeros span{color:var(--cinza);font-size:14px}
+.historico{margin-top:28px;border-top:1px solid var(--linha);padding-top:10px}
+.historico ol{margin:6px 0 0;padding-left:22px;color:var(--cinza);font-variant-numeric:tabular-nums}
+.confirma{margin-top:14px;border:2px solid var(--red);padding:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fim-titulo{font-size:clamp(32px,6vw,52px);font-weight:800;line-height:1.05;margin:28px 0 0;text-wrap:balance}
+@keyframes pisca{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){.em-pausa .ponto{animation:none}.cheio{transition:none}}
+@media(max-width:600px){.numeros{grid-template-columns:1fr}.numeros div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--linha);padding:10px 0}}
+</style>
+</head>
+<body>
+<main class="band">
+  <header>
+    <h1>Timer de estudo</h1>
+    <p class="sub">Estudo com saldo de pausa</p>
+  </header>
+
+  <!-- tela 1: configurar a sessão -->
+  <section id="config">
+    <div class="grupo">
+      <h2>Quanto você vai estudar hoje?</h2>
+      <p>Só conta o tempo em que você está estudando.</p>
+      <div class="chips" id="chipsEstudo"></div>
+      <div class="livre"><label for="estH">ou livre:</label>
+        <input id="estH" type="number" min="0" max="12" inputmode="numeric" aria-label="Horas de estudo"> h
+        <input id="estM" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutos de estudo"> min</div>
+    </div>
+    <div class="grupo">
+      <h2>Quanto de pausa você pode ter nela?</h2>
+      <p>É um saldo. Pause quando quiser, quantas vezes quiser. Quando o saldo zera, o estudo volta sozinho.</p>
+      <div class="chips" id="chipsPausa"></div>
+      <div class="livre"><label for="pauM">ou livre:</label>
+        <input id="pauM" type="number" min="0" max="240" inputmode="numeric" aria-label="Minutos de pausa"> min</div>
+    </div>
+    <div class="acoes"><button class="principal" id="comecar">Começar a estudar</button></div>
+    <p class="aviso" id="avisoConfig" role="status"></p>
+  </section>
+
+  <!-- tela 2: sessão rodando -->
+  <section id="sessao" class="oculto">
+    <div class="estado"><span class="ponto"></span><span id="estadoTxt">Estudando</span></div>
+    <p class="relogio" id="relogio">00:00</p>
+    <p class="legenda" id="legenda">de estudo restante</p>
+    <div class="acoes">
+      <button class="principal" id="alternar">Pausar</button>
+      <button class="sec" id="encerrar">Encerrar sessão</button>
+    </div>
+    <p class="aviso" id="avisoSessao" role="status"></p>
+    <div id="confirmaBox" class="confirma oculto">
+      <span>Encerrar agora? O progresso desta sessão será perdido.</span>
+      <button class="principal pausa" id="confSim">Encerrar</button>
+      <button class="sec" id="confNao">Continuar</button>
+    </div>
+    <div class="barras">
+      <div class="barra"><div class="topo"><span>Estudo feito</span><span id="txtEstudo"></span></div><div class="trilho"><div class="cheio" id="barEstudo"></div></div></div>
+      <div class="barra p"><div class="topo"><span>Saldo de pausa</span><span id="txtPausa"></span></div><div class="trilho"><div class="cheio" id="barPausa"></div></div></div>
+    </div>
+    <div class="numeros">
+      <div><span>Estudado</span><b id="nEstudado">0:00</b></div>
+      <div><span>Pausa usada</span><b id="nPausa">0:00</b></div>
+      <div><span>Pausas feitas</span><b id="nQtd">0</b></div>
+    </div>
+    <div class="historico" id="histBox"><span>Pausas desta sessão</span><ol id="hist"></ol></div>
+  </section>
+
+  <!-- tela 3: fim -->
+  <section id="fim" class="oculto">
+    <p class="fim-titulo">Sessão concluída.</p>
+    <div class="numeros">
+      <div><span>Estudado</span><b id="fEstudado"></b></div>
+      <div><span>Pausa usada</span><b id="fPausa"></b></div>
+      <div><span>Pausas feitas</span><b id="fQtd"></b></div>
+    </div>
+    <div class="acoes"><button class="principal" id="nova">Nova sessão</button></div>
+  </section>
+</main>
+
+<script>
+{
+const CHAVE='timer-estudo-v1';
+const PRESETS_EST=[25,50,90,120,180];
+const PRESETS_PAU=[5,10,15,30,45];
+const $=id=>document.getElementById(id);
+let escolhaEst=90,escolhaPau=15,st=null,audio=null;
+
+const fmt=ms=>{const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`};
+const rotulo=min=>min>=60?(min%60?`${Math.floor(min/60)}h${String(min%60).padStart(2,'0')}`:`${min/60}h`):`${min} min`;
+
+function salvar(){try{localStorage.setItem(CHAVE,JSON.stringify(st))}catch(e){}}
+function carregar(){try{return JSON.parse(localStorage.getItem(CHAVE))}catch(e){return null}}
+
+function chips(box,lista,get,set,limpar){
+  const desenha=()=>{box.innerHTML=lista.map(m=>`<button class="chip" data-m="${m}" aria-pressed="${get()===m}">${rotulo(m)}</button>`).join('')};
+  box.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;set(+b.dataset.m);limpar();desenha()});
+  desenha();return desenha;
+}
+const redesEst=chips($('chipsEstudo'),PRESETS_EST,()=>escolhaEst,v=>escolhaEst=v,()=>{$('estH').value='';$('estM').value=''});
+const redesPau=chips($('chipsPausa'),PRESETS_PAU,()=>escolhaPau,v=>escolhaPau=v,()=>{$('pauM').value=''});
+['estH','estM'].forEach(id=>$(id).addEventListener('input',()=>{escolhaEst=(+$('estH').value||0)*60+(+$('estM').value||0);redesEst()}));
+$('pauM').addEventListener('input',()=>{escolhaPau=+$('pauM').value||0;redesPau()});
+
+// tempo atual calculado a partir de marcas de relógio: aguenta aba em segundo plano e recarregar a página
+function agora(){
+  const t=Date.now(),corrido=st.desde?t-st.desde:0;
+  let est=st.estudado,pau=st.pausaUsada;
+  if(st.modo==='estudo')est+=corrido;
+  if(st.modo==='pausa')pau+=corrido;
+  return{est,pau};
+}
+
+function bip(vezes){
+  if(!audio)return;
+  try{for(let i=0;i<vezes;i++){const o=audio.createOscillator(),g=audio.createGain(),t0=audio.currentTime+i*.35;o.frequency.value=880;g.gain.setValueAtTime(.25,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.3);o.connect(g).connect(audio.destination);o.start(t0);o.stop(t0+.3)}}catch(e){}
+}
+
+function mudarModo(novo){
+  const {est,pau}=agora(),t=Date.now();
+  if(st.modo==='pausa'&&st.pausas.length)st.pausas[st.pausas.length-1].dur=pau-st.pausaUsada;
+  st.estudado=est;st.pausaUsada=pau;st.modo=novo;st.desde=t;
+  if(novo==='pausa')st.pausas.push({ini:t,dur:0});
+  salvar();
+}
+
+function tique(){
+  if(!st||st.modo==='fim')return;
+  let {est,pau}=agora();
+  if(st.modo==='pausa'&&pau>=st.limPausa){
+    // saldo acabou: fecha a pausa no limite exato e volta ao estudo
+    // o que passou do limite já conta como estudo (ex.: aba fechada durante a pausa)
+    st.desde=Date.now()-(pau-st.limPausa);
+    fecharPausaNoLimite();
+    $('avisoSessao').textContent='Seu saldo de pausa acabou. De volta ao estudo.';bip(3);
+    ({est,pau}=agora());
+  }
+  if(st.modo==='estudo'&&est>=st.meta){st.estudado=st.meta;st.modo='fim';st.desde=0;salvar();bip(4);mostrar();return}
+  desenhar(est,pau);
+}
+
+function fecharPausaNoLimite(){
+  const u=st.pausas[st.pausas.length-1],antes=st.pausas.slice(0,-1).reduce((a,p)=>a+p.dur,0);
+  u.dur=st.limPausa-antes;st.pausaUsada=st.limPausa;st.modo='estudo';salvar();
+}
+
+function desenhar(est,pau){
+  const pausa=st.modo==='pausa',saldo=st.limPausa-pau;
+  $('sessao').classList.toggle('em-pausa',pausa);
+  $('estadoTxt').textContent=pausa?'Em pausa':'Estudando';
+  $('relogio').textContent=fmt(pausa?saldo:st.meta-est);
+  $('legenda').textContent=pausa?'de pausa restante. Volte quando quiser.':`de estudo restante de ${fmt(st.meta)}`;
+  const b=$('alternar');
+  b.textContent=pausa?'Voltar a estudar':'Pausar';
+  b.classList.toggle('pausa',!pausa&&saldo>0);
+  b.disabled=!pausa&&saldo<=0;
+  if(!pausa&&saldo<=0)b.textContent='Sem saldo de pausa';
+  $('txtEstudo').textContent=`${fmt(est)} de ${fmt(st.meta)}`;
+  $('txtPausa').textContent=`${fmt(saldo)} de ${fmt(st.limPausa)}`;
+  $('barEstudo').style.width=Math.min(100,est/st.meta*100)+'%';
+  $('barPausa').style.width=(st.limPausa?Math.max(0,saldo/st.limPausa*100):0)+'%';
+  $('nEstudado').textContent=fmt(est);$('nPausa').textContent=fmt(pau);$('nQtd').textContent=st.pausas.length;
+  const durs=st.pausas.map((p,i)=>i===st.pausas.length-1&&pausa?pau-st.pausas.slice(0,-1).reduce((a,q)=>a+q.dur,0):p.dur);
+  $('histBox').classList.toggle('oculto',!st.pausas.length);
+  $('hist').innerHTML=st.pausas.map((p,i)=>`<li>${new Date(p.ini).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} — ${fmt(durs[i])}${i===st.pausas.length-1&&pausa?' (agora)':''}</li>`).join('');
+  document.title=`${fmt(pausa?saldo:st.meta-est)} · ${pausa?'Pausa':'Estudo'}`;
+}
+
+function mostrar(){
+  const tela=!st?'config':st.modo==='fim'?'fim':'sessao';
+  ['config','sessao','fim'].forEach(id=>$(id).classList.toggle('oculto',id!==tela));
+  if(tela==='fim'){
+    $('fEstudado').textContent=fmt(st.estudado);$('fPausa').textContent=fmt(st.pausaUsada);$('fQtd').textContent=st.pausas.length;
+    document.title='Sessão concluída';
+  }
+  if(tela==='config')document.title='Timer de estudo';
+  if(tela==='sessao')tique();
+}
+
+function ligarAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}}
+
+$('comecar').addEventListener('click',()=>{
+  if(escolhaEst<1){$('avisoConfig').textContent='Escolha pelo menos 1 minuto de estudo.';return}
+  if(escolhaPau<0){escolhaPau=0}
+  ligarAudio();
+  st={meta:escolhaEst*60000,limPausa:escolhaPau*60000,estudado:0,pausaUsada:0,modo:'estudo',desde:Date.now(),pausas:[]};
+  $('avisoConfig').textContent='';$('avisoSessao').textContent='';salvar();mostrar();
+});
+$('alternar').addEventListener('click',()=>{
+  ligarAudio();$('avisoSessao').textContent='';
+  if(st.modo==='estudo'){if(agora().pau>=st.limPausa)return;mudarModo('pausa')}else mudarModo('estudo');
+  tique();
+});
+$('encerrar').addEventListener('click',()=>$('confirmaBox').classList.remove('oculto'));
+$('confNao').addEventListener('click',()=>$('confirmaBox').classList.add('oculto'));
+$('confSim').addEventListener('click',()=>{st=null;try{localStorage.removeItem(CHAVE)}catch(e){}$('confirmaBox').classList.add('oculto');mostrar()});
+$('nova').addEventListener('click',()=>{st=null;try{localStorage.removeItem(CHAVE)}catch(e){}mostrar()});
+
+st=carregar();
+if(st&&st.modo==='fim'){st=null;try{localStorage.removeItem(CHAVE)}catch(e){}}
+mostrar();
+setInterval(tique,250);
+}
+</script>
+</body>
+</html>
