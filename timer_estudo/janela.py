@@ -4,7 +4,9 @@ from tkinter import messagebox
 
 from timer_estudo import repositorio
 from timer_estudo.excecoes import SemSaldoDePausa
+from timer_estudo.formatadores import formatar
 from timer_estudo.sessao import Evento, Modo, Sessao
+from timer_estudo.som import bip
 
 log = logging.getLogger(__name__)
 
@@ -17,22 +19,6 @@ FUNDO, TINTA, VERMELHO, CINZA, TRILHO = (
 )
 FONTE = "Segoe UI"
 INTERVALO_MS = 250
-
-
-def formatar(segundos: float) -> str:
-    s = max(0, round(segundos))
-    h, m, x = s // 3600, s % 3600 // 60, s % 60
-    return f"{h}:{m:02d}:{x:02d}" if h else f"{m:02d}:{x:02d}"
-
-
-def bip(vezes: int) -> None:
-    try:
-        import winsound
-
-        for _ in range(vezes):
-            winsound.Beep(880, 250)
-    except (ImportError, RuntimeError):
-        log.info("Som indisponível neste sistema.")
 
 
 class Barra(tk.Canvas):

@@ -4,6 +4,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from timer_estudo.janela import iniciar  # noqa: E402
+from timer_estudo.interface import iniciar  # noqa: E402
 
 iniciar()

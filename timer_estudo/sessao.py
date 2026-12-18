@@ -34,6 +34,8 @@ class Sessao:
     modo: Modo = Modo.ESTUDO
     desde: float = field(default=-1.0)
     pausas: list[float] = field(default_factory=list)
+    animacao: str = "arvore"
+    semente: int = 0  # desenho da animação; igual ao reabrir o app
 
     def __post_init__(self) -> None:
         if self.desde < 0:
@@ -59,6 +61,11 @@ class Sessao:
     @property
     def restante(self) -> float:
         return self.meta - self.estudado
+
+    @property
+    def progresso(self) -> float:
+        """Fração da meta já estudada, de 0 a 1; guia a animação."""
+        return self.estudado / self.meta if self.meta > 0 else 1.0
 
     @property
     def pausa_atual(self) -> float:
@@ -123,6 +130,8 @@ class Sessao:
             "modo": self.modo.value,
             "desde": self.desde,
             "pausas": self.pausas,
+            "animacao": self.animacao,
+            "semente": self.semente,
         }
 
     @classmethod

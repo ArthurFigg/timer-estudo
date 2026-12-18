@@ -128,3 +128,43 @@ def test_salvar_e_carregar_mantem_estado(sessao, relogio):
     copia = Sessao.de_dict(sessao.para_dict(), relogio=relogio)
     relogio.andar(10)
     assert copia.saldo_pausa == 110
+
+
+def test_progresso_comeca_em_zero(sessao):
+    assert sessao.progresso == 0
+
+
+def test_progresso_acompanha_o_estudo(sessao, relogio):
+    relogio.andar(150)
+    assert sessao.progresso == 0.25
+
+
+def test_progresso_para_durante_a_pausa(sessao, relogio):
+    relogio.andar(150)
+    sessao.pausar()
+    relogio.andar(60)
+    assert sessao.progresso == 0.25
+
+
+def test_progresso_chega_a_um_no_fim(sessao, relogio):
+    relogio.andar(700)
+    sessao.atualizar()
+    assert sessao.progresso == 1
+
+
+def test_animacao_escolhida_sobrevive_a_salvar(relogio):
+    original = Sessao(meta=600, limite_pausa=120, relogio=relogio, animacao="x")
+    copia = Sessao.de_dict(original.para_dict(), relogio=relogio)
+    assert copia.animacao == "x"
+
+
+def test_sessao_salva_sem_animacao_usa_a_arvore(sessao, relogio):
+    dados = sessao.para_dict()
+    del dados["animacao"]
+    assert Sessao.de_dict(dados, relogio=relogio).animacao == "arvore"
+
+
+def test_semente_sobrevive_a_salvar(relogio):
+    original = Sessao(meta=600, limite_pausa=120, relogio=relogio, semente=42)
+    copia = Sessao.de_dict(original.para_dict(), relogio=relogio)
+    assert copia.semente == 42

@@ -1,12 +1,15 @@
 [project]
 name = "timer-estudo"
-version = "0.1.0"
-description = "Timer de estudo com saldo de pausa, em janela pequena sempre no topo"
+version = "0.2.0"
+description = "Timer de estudo com saldo de pausa e animação que cresce com a sessão"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "pygame-ce>=2.5.8",
+]
 
 [project.gui-scripts]
-timer-estudo = "timer_estudo.janela:iniciar"
+timer-estudo = "timer_estudo.interface:iniciar"
+timer-estudo-antigo = "timer_estudo.janela:iniciar"  # versão tkinter, até aprovar a nova
 
 [dependency-groups]
 dev = ["pytest", "ruff"]

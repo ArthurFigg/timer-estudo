@@ -1,3 +1,3 @@
-from timer_estudo.janela import iniciar
+from timer_estudo.interface import iniciar
 
 iniciar()
