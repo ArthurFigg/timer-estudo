@@ -1,54 +1,106 @@
-# Timer de estudo
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/capa-m.svg">
+  <img src="docs/capa.svg" width="100%" alt="Timer de estudo: saldo de pausa e uma cena que cresce enquanto você estuda">
+</picture>
 
-Timer de estudo com **saldo de pausa** e uma **animação em pixel art** que cresce com o tempo estudado e termina junto com a sessão. Janela estilo miniplayer: estica, encolhe e pode ficar por cima das outras.
+Você define quanto vai estudar e quanto de pausa pode ter. Enquanto estuda, uma **cena em pixel art** avança e termina junto com a sessão.
 
-Parecido com o Pomodoro, mas livre: você define quanto vai estudar hoje e quanto de pausa pode ter na sessão. Pausa quando quiser, quantas vezes quiser — o tempo sai do saldo. Quando o saldo zera, o estudo volta sozinho.
+`Python` · `pygame-ce` · `JSON` · `pytest` · `uv`
+
+<p align="center">
+  <img src="docs/sessao.png" width="640" alt="Sessão em andamento: tempo restante, árvore crescendo e botões Pausar e Encerrar">
+</p>
+
+<sub>As telas usam dados de demonstração.</sub>
+
+## O problema
+
+O Pomodoro manda parar em horários fixos. Aqui a pausa é livre: você para quando quiser, quantas vezes quiser. O tempo sai de um saldo. Quando o saldo acaba, o estudo volta sozinho.
 
 ## Como funciona
 
-- Só conta como estudo o tempo em que você não está em pausa.
-- A pausa nunca passa do limite: ao zerar o saldo, o app apita, vem para a frente e volta ao estudo.
-- A sessão fica salva em `~/.timer-estudo/sessao.json`: fechar e reabrir o app continua de onde parou.
-- O nome da janela mostra o tempo (ex.: `24:10 · Estudo`), visível na barra de tarefas.
-- Ao começar, você escolhe a animação: árvore crescendo (campo com plantas), pessoa pintando (à beira de um lago) ou torneio de artes marciais (dois lutadores trocando golpes pela arena; no fim, rajadas de energia).
-- Na pausa a cena anoitece (a pintora cochila, os lutadores sentam e comem juntos); ao voltar, amanhece.
-- Encerrou antes do fim, a animação é descartada.
-- Com o mouse fora da janela, só a animação e o tempo; os botões aparecem com o mouse por cima. Espaço pausa e volta.
-
-## Rodar
-
-Precisa do [uv](https://docs.astral.sh/uv/) e Python 3.11+. A janela usa [pygame-ce](https://pyga.me/).
-
-```bash
-uv sync
-uvw run timer-estudo      # abre sem terminal (Windows)
-uv run timer-estudo       # abre com terminal
+```mermaid
+flowchart TD
+    A["Escolhe os minutos e a cena"] --> B["Estudando"]
+    B -->|"pausar"| C["Em pausa, gastando o saldo"]
+    C -->|"voltar ou saldo zerado"| B
+    B -->|"meta cumprida"| D["Sessão concluída"]
 ```
 
-Ou clique duas vezes em `abrir-timer.pyw`. A versão anterior, em tkinter, abre com `uvw run timer-estudo-antigo`.
+- Só conta como estudo o tempo fora da pausa.
+- Quando o saldo zera ou a sessão termina, o app apita e restaura a janela.
+- A janela pode ficar pequena e por cima das outras.
+- O título da janela mostra o tempo, visível na barra de tarefas.
+- Sem o mouse por cima, ficam só a cena e o tempo. A barra de espaço pausa e volta.
+- Se você encerrar antes do fim, a cena é descartada.
+
+Na pausa a cena anoitece:
+
+<p align="center">
+  <img src="docs/pausa.png" width="640" alt="Pausa: a cena anoitece e o saldo de pausa aparece em vermelho">
+</p>
+
+São três cenas: a árvore crescendo, a pessoa pintando e o torneio de artes marciais.
+
+<p align="center">
+  <img src="docs/cena-pintora.png" width="420" alt="Cena da pessoa pintando à beira de um lago">
+  <img src="docs/cena-treino.png" width="420" alt="Cena do torneio com dois lutadores na arena">
+</p>
+
+## Decisões técnicas
+
+| Decisão | Por quê |
+|---|---|
+| O tempo é calculado pelo relógio, não por contagem | A sessão sobrevive a fechar e abrir o app |
+| A regra do tempo não depende da janela | É testada com um relógio falso, sem esperar |
+| As cenas são desenhadas por código | Não há arquivo de imagem, e ficam nítidas em qualquer tamanho |
+| Sessão salva em `~/.timer-estudo/sessao.json` | Um arquivo simples basta para continuar depois |
+| O apito toca em outra linha de execução | A animação não engasga |
+
+## Como rodar
+
+Precisa do [uv](https://docs.astral.sh/uv/) e de Python 3.11 ou mais novo.
+
+```bash
+git clone https://github.com/ArthurFigg/timer-estudo.git
+cd timer-estudo
+uv sync
+uv run timer-estudo
+```
+
+No Windows, `uvw run timer-estudo` abre sem a janela do terminal.
+
+A versão anterior, em tkinter, abre com `uv run timer-estudo-antigo`.
 
 ## Testes
 
 ```bash
-uv run pytest -v
+uv run pytest
 ```
 
-A regra do tempo (`timer_estudo/sessao.py`) é separada da janela e testada com um relógio falso, sem esperar tempo real. As animações são desenhadas por código, então os testes conferem as cenas sem abrir janela.
+132 testes. Cobrem a regra do tempo, o salvamento, as cenas e a interface, sem abrir janela.
 
-## Estrutura
+## Limites
 
-```
-timer_estudo/
-    sessao.py       # regra: estudo, pausa, saldo, fim
-    repositorio.py  # salvar e carregar a sessão em JSON
-    animacoes/      # cenas em pixel art desenhadas por código (árvore, pintora, torneio), cada uma com seu fundo
-    interface/      # janela pygame: telas de configuração, sessão e fim
-    janela.py       # versão anterior, em tkinter
-    excecoes.py
-tests/
-web/index.html      # primeira versão, como página web
-```
+- Fechar o app durante o estudo não para o relógio: o tempo fechado conta como estudo.
+- O apito só funciona no Windows.
+- Guarda uma sessão por vez. Não há histórico.
 
-## Nova animação
+<details>
+<summary>Pastas e como criar uma cena</summary>
 
-Uma cena é uma classe com `nome` e `desenhar(tela, progresso, tempo, noite)`, registrada em `timer_estudo/animacoes/catalogo.py`. A cena desenha numa tela pequena (120 px de altura) e o app amplia sem borrar.
+| Pasta ou arquivo | O que tem |
+|---|---|
+| `timer_estudo/sessao.py` | Regra de estudo, pausa, saldo e fim |
+| `timer_estudo/repositorio.py` | Salvar e carregar a sessão |
+| `timer_estudo/animacoes/` | Cenas em pixel art |
+| `timer_estudo/interface/` | Telas de início, sessão e fim |
+| `web/index.html` | Versão em página web |
+
+Uma cena é uma classe com `nome` e `desenhar(tela, progresso, tempo, noite)`. Ela é registrada em `timer_estudo/animacoes/catalogo.py`.
+
+</details>
+
+---
+
+<sub><a href="https://github.com/ArthurFigg">ver o perfil</a></sub>
